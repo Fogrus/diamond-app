@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Diamond Hunter Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Сюда позже вставляется скрипт рекламной сети (например, Adsgram):
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script> -->
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .header {
+            text-align: center;
+            width: 100%;
+        }
+        .goal {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+        .balance {
+            font-size: 36px;
+            font-weight: 800;
+            color: #38bdf8;
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+        }
+        .diamond-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .diamond-btn {
+            font-size: 110px;
+            background: radial-gradient(circle, rgba(56,189,248,0.25) 0%, rgba(0,0,0,0) 70%);
+            border: none;
+            border-radius: 50%;
+            width: 200px;
+            height: 200px;
+            cursor: pointer;
+            transition: transform 0.08s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .diamond-btn:active {
+            transform: scale(0.9);
+        }
+        .controls {
+            width: 100%;
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn:active {
+            opacity: 0.8;
+        }
+        .btn-upgrade {
+            background: #2563eb;
+            color: white;
+        }
+        .btn-upgrade:disabled {
+            background: #334155;
+            color: #64748b;
+        }
+        .btn-ad {
+            background: linear-gradient(90deg, #f59e0b, #ea580c);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        }
+        .floating-text {
+            position: absolute;
+            font-size: 24px;
+            font-weight: bold;
+            color: #38bdf8;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-70px); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="goal">Цель: $100,000,000</div>
+        <div class="balance">$<span id="score">0</span></div>
+        <div class="goal">За клик: +$<span id="per-click">1</span></div>
+    </div>
+
+    <div class="diamond-container" id="area">
+        <button class="diamond-btn" id="tap-btn">💎</button>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-upgrade" id="upgrade-btn">
+            ⚡ Улучшить кирку ($<span id="upgrade-cost">50</span>)
+        </button>
+        <button class="btn btn-ad" id="ad-btn">
+            🎬 Смотреть рекламу (+$500)
+        </button>
+    </div>
+
+    <script>
+        const tg = window.Telegram ? window.Telegram.WebApp : null;
+        if (tg) tg.expand();
+
+        let score = parseInt(localStorage.getItem('diamond_score')) || 0;
+        let perClick = parseInt(localStorage.getItem('diamond_click')) || 1;
+        let upgradeCost = parseInt(localStorage.getItem('diamond_cost')) || 50;
+
+        const scoreEl = document.getElementById('score');
+        const perClickEl = document.getElementById('per-click');
+        const upgradeCostEl = document.getElementById('upgrade-cost');
+        const upgradeBtn = document.getElementById('upgrade-btn');
+        const tapBtn = document.getElementById('tap-btn');
+        const adBtn = document.getElementById('ad-btn');
+        const area = document.getElementById('area');
+
+        function updateUI() {
+            scoreEl.textContent = score.toLocaleString('en-US');
+            perClickEl.textContent = perClick;
+            upgradeCostEl.textContent = upgradeCost.toLocaleString('en-US');
+            upgradeBtn.disabled = score < upgradeCost;
+
+            localStorage.setItem('diamond_score', score);
+            localStorage.setItem('diamond_click', perClick);
+            localStorage.setItem('diamond_cost', upgradeCost);
+        }
+
+        tapBtn.addEventListener('click', (e) => {
+            score += perClick;
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            showFloatingText(`+$${perClick}`, e.clientX, e.clientY);
+            updateUI();
+        });
+
+        upgradeBtn.addEventListener('click', () => {
+            if (score >= upgradeCost) {
+                score -= upgradeCost;
+                perClick += 2;
+                upgradeCost = Math.floor(upgradeCost * 1.8);
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                updateUI();
+            }
+        });
+
+        adBtn.addEventListener('click', () => {
+            adBtn.disabled = true;
+            adBtn.textContent = "⏳ Загрузка рекламы...";
+
+            /* КОГДА ПОДКЛЮЧИТЕ ADSGRAM, ЗАМЕНИТЕ ЭТОТ БЛОК НА:
+            const AdController = window.Adsgram.init({ blockId: "ВАШ_BLOCK_ID" });
+            AdController.show().then(() => {
+                score += 500;
+                updateUI();
+            });
+            */
+
+            setTimeout(() => {
+                score += 500;
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                alert("Реклама просмотрена! Начислено +$500");
+                adBtn.disabled = false;
+                adBtn.textContent = "🎬 Смотреть рекламу (+$500)";
+                updateUI();
+            }, 2000);
+        });
+
+        function showFloatingText(text, x, y) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.textContent = text;
+            const rect = area.getBoundingClientRect();
+            el.style.left = (x - rect.left - 20) + 'px';
+            el.style.top = (y - rect.top - 20) + 'px';
+            area.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        updateUI();
+    </script>
+</body>
+</html>
