@@ -390,10 +390,10 @@
         const tg = window.Telegram.WebApp;
         tg.expand();
 
-        // ВСТАВЬ СЮДА СВОЙ НОВЫЙ BLOCK ID ИЗ ADSGRAM
-        const ADSGRAM_BLOCK_ID = 'ВАШ_BLOCK_ID';
+        // Вшитый UnitID / BlockID из AdsGram
+        const ADSGRAM_BLOCK_ID = '66010';
         let AdController = null;
-        if (window.Adsgram && ADSGRAM_BLOCK_ID !== 'ВАШ_BLOCK_ID') {
+        if (window.Adsgram) {
             AdController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
         }
 
@@ -620,12 +620,7 @@
                     tg.showAlert('Реклама сейчас недоступна, попробуй чуть позже.');
                 });
             } else {
-                // Тестовый режим, если blockId ещё не вписан
-                state.energy = state.maxEnergy;
-                state.balance += 150;
-                updateUI();
-                saveGame();
-                tg.showAlert('Бонус активирован! (Не забудь вписать свой blockId в код)');
+                tg.showAlert('Рекламный модуль загружается, попробуй через пару секунд.');
             }
         });
 
